@@ -1,0 +1,28 @@
+{
+  "name": "od-chat",
+  "version": "0.1.0",
+  "description": "An agent-friendly, guarded CLI for local OpenDesign conversations",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/csh0101/od-chat.git"
+  },
+  "bin": {
+    "od-chat": "bin/od-chat.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check bin/od-chat.js && node --check src/cli.js && node --check src/sse.js"
+  }
+}
