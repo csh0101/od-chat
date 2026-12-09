@@ -100,3 +100,34 @@ test("workspace headers are sent on preflight and send", async () => {
     }
   });
 });
+
+test("send forwards --design-system by exact id or unique title and --locale", async () => {
+  await withDaemon({}, async (daemon) => {
+    const byTitle = await runCli(send(daemon, ["--design-system", "Warm Board", "--locale", "zh-CN"]));
+    assert.equal(byTitle.code, 0, byTitle.stderr);
+    assert.equal(byTitle.records[0].designSystemId, "user:warm-board");
+    assert.equal(byTitle.records[0].designSystemTitle, "Warm Board");
+    assert.equal(byTitle.records[0].locale, "zh-CN");
+    assert.equal(daemon.state.runPosts[0].input.designSystemId, "user:warm-board");
+    assert.equal(daemon.state.runPosts[0].input.locale, "zh-CN");
+
+    const byId = await runCli(send(daemon, ["--design-system", "default"]));
+    assert.equal(byId.code, 0, byId.stderr);
+    assert.equal(daemon.state.runPosts[1].input.designSystemId, "default");
+    assert.equal("locale" in daemon.state.runPosts[1].input, false, "locale is omitted when not given");
+
+    const unknown = await runCli(send(daemon, ["--design-system", "nope"]));
+    assert.equal(unknown.code, 4);
+    assert.equal(unknown.records.at(-1).code, "TARGET_NOT_FOUND");
+    assert.equal(daemon.state.runPosts.length, 2, "an unknown design system never reaches the run POST");
+  });
+});
+
+test("send without --design-system leaves the run on the project default", async () => {
+  await withDaemon({}, async (daemon) => {
+    const result = await runCli(send(daemon));
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.records[0].designSystemId, null);
+    assert.equal("designSystemId" in daemon.state.runPosts[0].input, false);
+  });
+});

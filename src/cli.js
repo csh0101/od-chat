@@ -17,7 +17,7 @@ Usage:
   od-chat conversation new --project <id> [--title <title>] [--mode design|chat|plan]
   od-chat send --project <id> --conversation <id>
     (--message <text> | --message-file <path|->)
-    [--agent <id>] [--model <id>] [--client-request-id <id>]
+    [--agent <id>] [--model <id>] [--design-system <id-or-title>] [--locale <tag>] [--client-request-id <id>]
     [--follow] [--dry-run] [--json]
   od-chat run status <run-id> [--json]
   od-chat run watch <run-id> [--after <event-id>] [--json]

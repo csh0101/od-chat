@@ -91,6 +91,8 @@ od-chat send \
 
 也支持唯一完整项目名和会话标题。若存在同名候选，命令会拒绝发送并要求使用精确 ID。
 
+`send` 可以按次指定风格和界面语言：`--design-system <id-or-title>` 把该设计系统的 DESIGN.md 注入这一次运行（精确 id 或唯一标题，和 `style get` 同一套解析），`--locale zh-CN` 让生成的界面文案用中文。不给 `--design-system` 时沿用项目默认。运行状态里 `designSystemSelectionSource` 会是 `request`，可以据此确认注入来源。
+
 ### 新建和读取会话
 
 ```bash
