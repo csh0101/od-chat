@@ -84,3 +84,26 @@ export async function runArtifacts(config, runId, signal) {
   }
   return value;
 }
+
+// ─── design systems ("styles") ─────────────────────────────────────
+
+export async function listDesignSystems(config, signal) {
+  return arrayField(await request(config, "/api/design-systems", { signal }), "designSystems", "design system list");
+}
+
+export async function getDesignSystem(config, designSystemId, signal) {
+  const value = object(await request(config, `/api/design-systems/${encodeURIComponent(designSystemId)}`, { signal }), "design system detail");
+  // The single-item GET wraps the record as `{ designSystem }`; a few daemon
+  // versions return the record bare. Accept both, but never a missing record.
+  const record = value.designSystem ?? value;
+  return id(object(record, "design system detail"), "design system detail");
+}
+
+export async function importLocalDesignSystem(config, input, signal) {
+  const value = object(await request(config, "/api/design-systems/import/local", {
+    method: "POST",
+    body: input,
+    signal,
+  }), "design system import");
+  return id(object(value.designSystem, "design system import"), "design system import");
+}

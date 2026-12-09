@@ -3,6 +3,7 @@ import { projectCommand } from "./commands/project.js";
 import { conversationCommand } from "./commands/conversation.js";
 import { runCommand } from "./commands/run.js";
 import { sendCommand } from "./commands/send.js";
+import { styleCommand } from "./commands/style.js";
 import { emitError } from "./output.js";
 import { CliError, ExitCode } from "./errors.js";
 
@@ -21,6 +22,9 @@ Usage:
   od-chat run status <run-id> [--json]
   od-chat run watch <run-id> [--after <event-id>] [--json]
   od-chat run artifacts <run-id> [--json]
+  od-chat style list [--json]
+  od-chat style get <id-or-title> [--json]
+  od-chat style import --dir <path> [--name <name>] [--import-mode normalized|hybrid|verbatim] [--dry-run] [--json]
 
 Common options:
   --daemon-url <url>          Loopback OpenDesign Daemon URL
@@ -51,6 +55,7 @@ export async function main(argv, options) {
     if (command === "send") return await sendCommand(rest, context);
     if (command === "run" && rest[0] === "start") return await sendCommand(rest.slice(1), context);
     if (command === "run") return await runCommand(rest, context);
+    if (command === "style") return await styleCommand(rest, context);
     throw new CliError(`Unknown command: ${command}`, { code: "USAGE", exitCode: ExitCode.USAGE });
   } catch (error) {
     return emitError(context, error);

@@ -24,6 +24,11 @@ export async function startFakeDaemon(options = {}) {
     requests: [],
     runPosts: [],
     runStatus: options.runStatus ?? "succeeded",
+    designSystems: options.designSystems ?? [
+      { id: "default", title: "Default", category: "Clean", summary: "Bundled default", source: "built-in" },
+      { id: "user:warm-board", title: "Warm Board", category: "Creative & Artistic", summary: "Hand-drawn", source: "user" },
+    ],
+    importPosts: [],
   };
 
   const server = http.createServer(async (req, res) => {
@@ -122,6 +127,32 @@ export async function startFakeDaemon(options = {}) {
       res.writeHead(200, { "content-type": "text/event-stream" });
       res.end("id: 1\nevent: status\ndata: {\"status\":\"running\"}\n\nid: 2\nevent: end\ndata: {\"status\":\"succeeded\"}\n\n");
       return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/design-systems") {
+      return json(res, 200, { designSystems: state.designSystems });
+    }
+
+    const designSystemMatch = url.pathname.match(/^\/api\/design-systems\/([^/]+)$/);
+    if (req.method === "GET" && designSystemMatch) {
+      const found = state.designSystems.find((item) => item.id === decodeURIComponent(designSystemMatch[1]));
+      return found
+        ? json(res, 200, { designSystem: { ...found, body: `# ${found.title}\n\n## 1. Visual Theme\n\nBody of ${found.id}.` } })
+        : json(res, 404, { error: "design system not found" });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/design-systems/import/local") {
+      const input = await body(req);
+      state.importPosts.push(input);
+      const designSystem = {
+        id: `user:${(input.name ?? "imported").toLowerCase().replace(/[^a-z0-9-]+/g, "-")}`,
+        title: input.name ?? "Imported",
+        category: "Imported",
+        summary: `Imported from ${input.baseDir}`,
+        source: "user",
+      };
+      state.designSystems.push(designSystem);
+      return json(res, 200, { designSystem, tokenContractRebuild: { id: "t1", status: "queued" } });
     }
 
     return json(res, 404, { error: "not found" });
