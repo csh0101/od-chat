@@ -109,6 +109,27 @@ od-chat run watch run_id --after 42
 
 `run artifacts` 只读取结果包元数据，不会导出或覆盖文件。
 
+### 风格（设计系统）
+
+OpenDesign 里的“风格”就是设计系统（design system）。一个设计系统是一个本地文件夹，最少包含 `DESIGN.md`（给模型看的规范，至少 7 个 H2 小节），完整包还带 `manifest.json` 和 `tokens.css`。导入后它会出现在网页左侧的「设计系统」页面，以及对话输入框的「风格」选择器里；选中后 `DESIGN.md` 全文作为颜色、字体、间距、组件规则的权威来源进入提示词。
+
+```bash
+# 列出所有设计系统（内置 + 已导入）
+od-chat style list
+
+# 按 id 或唯一标题读取一份，输出 DESIGN.md 正文
+od-chat style get user:warm-board
+od-chat style get "暖白板手绘"
+
+# 导入本地文件夹。--dir 可以是相对路径，会按当前目录转成绝对路径
+od-chat style import --dir ./warm-board --name "暖白板手绘" --dry-run
+od-chat style import --dir ./warm-board --name "暖白板手绘"
+```
+
+`import` 在发送前会先检查文件夹存在且含有 `DESIGN.md` 或 `manifest.json`，不发请求就不会在 OpenDesign 里留下空的目录项。`--import-mode` 默认 `hybrid`，与网页端导入一致；`normalized` 会按标准包结构重排，`verbatim` 原样保留。`--dry-run` 只输出将要发送的 `baseDir`、`name`、`importMode`。
+
+`get` 和 `conversation` 一样只接受精确 id 或唯一的完整标题；同名多个会拒绝并列出候选 id。
+
 ## 在 Cindy / Agent 中使用
 
 推荐使用 `--json` 获取逐行 JSON（NDJSON）：
