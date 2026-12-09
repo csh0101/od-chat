@@ -93,10 +93,22 @@ export async function listDesignSystems(config, signal) {
 
 export async function getDesignSystem(config, designSystemId, signal) {
   const value = object(await request(config, `/api/design-systems/${encodeURIComponent(designSystemId)}`, { signal }), "design system detail");
-  // The single-item GET wraps the record as `{ designSystem }`; a few daemon
-  // versions return the record bare. Accept both, but never a missing record.
-  const record = value.designSystem ?? value;
-  return id(object(record, "design system detail"), "design system detail");
+  return designSystemRecord(value, "design system detail");
+}
+
+export async function updateDesignSystem(config, designSystemId, input, signal) {
+  const value = object(await request(config, `/api/design-systems/${encodeURIComponent(designSystemId)}`, {
+    method: "PATCH",
+    body: input,
+    signal,
+  }), "design system update");
+  return designSystemRecord(value, "design system update");
+}
+
+// The single-item GET and PATCH wrap the record as `{ designSystem }`; a few
+// daemon versions return the record bare. Accept both, but never a missing one.
+function designSystemRecord(value, label) {
+  return id(object(value.designSystem ?? value, label), label);
 }
 
 export async function importLocalDesignSystem(config, input, signal) {
@@ -105,5 +117,5 @@ export async function importLocalDesignSystem(config, input, signal) {
     body: input,
     signal,
   }), "design system import");
-  return id(object(value.designSystem, "design system import"), "design system import");
+  return designSystemRecord(value, "design system import");
 }

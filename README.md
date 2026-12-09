@@ -122,13 +122,22 @@ od-chat style get user:warm-board
 od-chat style get "暖白板手绘"
 
 # 导入本地文件夹。--dir 可以是相对路径，会按当前目录转成绝对路径
-od-chat style import --dir ./warm-board --name "暖白板手绘" --dry-run
-od-chat style import --dir ./warm-board --name "暖白板手绘"
+od-chat style import --dir ./warm-board --name "warm-board" --dry-run
+od-chat style import --dir ./warm-board --name "warm-board"
+
+# 导入器会用 tokens 和组件重新生成 DESIGN.md；把自己的规范写回去，顺手把标题、分类和状态改对
+od-chat style update user:warm-board --title "暖白板手绘" --category "Creative & Artistic" \
+  --status published --body-file ./warm-board/DESIGN.md
 ```
 
-`import` 在发送前会先检查文件夹存在且含有 `DESIGN.md` 或 `manifest.json`，不发请求就不会在 OpenDesign 里留下空的目录项。`--import-mode` 默认 `hybrid`，与网页端导入一致；`normalized` 会按标准包结构重排，`verbatim` 原样保留。`--dry-run` 只输出将要发送的 `baseDir`、`name`、`importMode`。
+两个实测出来的坑：
 
-`get` 和 `conversation` 一样只接受精确 id 或唯一的完整标题；同名多个会拒绝并列出候选 id。
+- 导入器的 id 是从 `--name` 的 ASCII 部分推出来的。`--name "暖白板手绘"` 会得到 `user:imported-design-system`，`--name "warm-board"` 才会得到 `user:warm-board`。所以 `--name` 用 ASCII，中文名留给 `update --title`。
+- `normalized` / `hybrid` / `verbatim` 三种模式都会把包里的 `DESIGN.md` 换成一份“抽取报告”，`USAGE.md` 也会被改写。所以导入后要立刻 `style update --body-file DESIGN.md` 把自己的规范写回去；`tokens.css` 里不在 schema 内的自定义 token（比如品牌私有的粉彩色）会被丢掉，需要手动补到 `data/design-systems/<id>/tokens.css`。
+
+`import` 在发送前会先检查文件夹存在且含有 `DESIGN.md` 或 `manifest.json`，不发请求就不会在 OpenDesign 里留下空的目录项。`--import-mode` 默认 `hybrid`，与网页端导入一致。`--dry-run` 只输出将要发送的 `baseDir`、`name`、`importMode`。
+
+`get` 和 `update` 和 `conversation` 一样只接受精确 id 或唯一的完整标题；同名多个会拒绝并列出候选 id。`update` 只发送显式给出的字段，没给的字段不会被清空。
 
 ## 在 Cindy / Agent 中使用
 

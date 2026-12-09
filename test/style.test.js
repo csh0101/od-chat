@@ -127,3 +127,47 @@ test("style import without a required workspace is rejected by the daemon and no
   assert.equal(result.records.at(-1).code, "HTTP_ERROR");
   assert.equal(daemon.state.importPosts.length, 0);
 });
+
+test("style update patches only the given fields and restores a DESIGN.md body", async (t) => {
+  const daemon = await startFakeDaemon();
+  t.after(() => daemon.close());
+  const { dir } = await withPackageDir(t, { "DESIGN.md": "# Warm Board\n\n## 1. Visual Theme\n\nMine." });
+  const result = await runCli([
+    "style", "update", "Warm Board",
+    "--title", "暖白板手绘", "--category", "Creative & Artistic", "--summary", "手绘白板", "--status", "published",
+    "--body-file", join(dir, "DESIGN.md"),
+    "--daemon-url", daemon.url, "--json",
+  ]);
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(result.records.map((record) => record.type), ["style.update.prepared", "style.updated"]);
+  assert.equal(result.records[0].id, "user:warm-board");
+  assert.deepEqual(result.records[0].fields, ["title", "category", "summary", "status", "body"]);
+  assert.equal(result.records[0].bodyBytes, Buffer.byteLength("# Warm Board\n\n## 1. Visual Theme\n\nMine.", "utf8"));
+  const updated = result.records[1].designSystem;
+  assert.equal(updated.id, "user:warm-board");
+  assert.equal(updated.title, "暖白板手绘");
+  assert.equal(updated.status, "published");
+  assert.match(updated.body, /Mine\./);
+  assert.equal(daemon.state.patchPosts.length, 1);
+  assert.equal(daemon.state.patchPosts[0].id, "user:warm-board");
+  const stored = daemon.state.designSystems.find((item) => item.id === "user:warm-board");
+  assert.equal(stored.category, "Creative & Artistic");
+  assert.equal(stored.source, "user", "untouched fields survive the patch");
+});
+
+test("style update reads the body from stdin with --body-file - and refuses empty or bad input", async (t) => {
+  const daemon = await startFakeDaemon();
+  t.after(() => daemon.close());
+  const viaStdin = await runCli(["style", "update", "default", "--body-file", "-", "--daemon-url", daemon.url, "--json"], { stdinText: "# From stdin\n" });
+  assert.equal(viaStdin.code, 0, viaStdin.stderr);
+  assert.match(viaStdin.records[1].designSystem.body, /From stdin/);
+  const bare = await runCli(["style", "update", "default", "--daemon-url", daemon.url, "--json"]);
+  assert.equal(bare.code, 2);
+  assert.match(bare.stderr, /at least one of/);
+  const badStatus = await runCli(["style", "update", "default", "--status", "live", "--daemon-url", daemon.url, "--json"]);
+  assert.equal(badStatus.code, 2);
+  const missingFile = await runCli(["style", "update", "default", "--body-file", "nope.md", "--daemon-url", daemon.url, "--json"]);
+  assert.equal(missingFile.code, 2);
+  assert.match(missingFile.stderr, /--body-file cannot be read/);
+  assert.equal(daemon.state.patchPosts.length, 1, "failed validations never reach the daemon");
+});

@@ -25,6 +25,7 @@ Usage:
   od-chat style list [--json]
   od-chat style get <id-or-title> [--json]
   od-chat style import --dir <path> [--name <name>] [--import-mode normalized|hybrid|verbatim] [--dry-run] [--json]
+  od-chat style update <id-or-title> [--title <t>] [--category <c>] [--summary <s>] [--status draft|published] [--body-file <path|->] [--json]
 
 Common options:
   --daemon-url <url>          Loopback OpenDesign Daemon URL

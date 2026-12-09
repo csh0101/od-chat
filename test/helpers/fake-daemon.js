@@ -29,6 +29,7 @@ export async function startFakeDaemon(options = {}) {
       { id: "user:warm-board", title: "Warm Board", category: "Creative & Artistic", summary: "Hand-drawn", source: "user" },
     ],
     importPosts: [],
+    patchPosts: [],
   };
 
   const server = http.createServer(async (req, res) => {
@@ -134,11 +135,22 @@ export async function startFakeDaemon(options = {}) {
     }
 
     const designSystemMatch = url.pathname.match(/^\/api\/design-systems\/([^/]+)$/);
-    if (req.method === "GET" && designSystemMatch) {
+    if (designSystemMatch) {
       const found = state.designSystems.find((item) => item.id === decodeURIComponent(designSystemMatch[1]));
-      return found
-        ? json(res, 200, { designSystem: { ...found, body: `# ${found.title}\n\n## 1. Visual Theme\n\nBody of ${found.id}.` } })
-        : json(res, 404, { error: "design system not found" });
+      if (req.method === "GET") {
+        return found
+          ? json(res, 200, { designSystem: { ...found, body: found.body ?? `# ${found.title}\n\n## 1. Visual Theme\n\nBody of ${found.id}.` } })
+          : json(res, 404, { error: "design system not found" });
+      }
+      if (req.method === "PATCH") {
+        if (!found) return json(res, 404, { error: "design system not found" });
+        const input = await body(req);
+        state.patchPosts.push({ id: found.id, input });
+        for (const key of ["title", "category", "summary", "status", "body"]) {
+          if (input[key] !== undefined) found[key] = input[key];
+        }
+        return json(res, 200, { designSystem: found });
+      }
     }
 
     if (req.method === "POST" && url.pathname === "/api/design-systems/import/local") {
